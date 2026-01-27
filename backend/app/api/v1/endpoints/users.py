@@ -21,9 +21,7 @@ async def list_users(db: DBSession, admin: AdminUser, skip: int = 0, limit: int 
 async def get_my_profile(db: DBSession, current_user: CurrentUser):
     """Get current user's profile with assignments."""
     result = await db.execute(
-        select(User)
-        .options(selectinload(User.assignments))
-        .where(User.id == current_user.id)
+        select(User).options(selectinload(User.assignments)).where(User.id == current_user.id)
     )
     return result.scalar_one()
 
@@ -32,9 +30,7 @@ async def get_my_profile(db: DBSession, current_user: CurrentUser):
 async def get_user(user_id: int, db: DBSession, admin: AdminUser):
     """Get a specific user (Admin only)."""
     result = await db.execute(
-        select(User)
-        .options(selectinload(User.assignments))
-        .where(User.id == user_id)
+        select(User).options(selectinload(User.assignments)).where(User.id == user_id)
     )
     user = result.scalar_one_or_none()
     if not user:

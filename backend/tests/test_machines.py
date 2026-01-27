@@ -84,9 +84,7 @@ class TestMachineEndpoints:
         assert "already exists" in response.json()["detail"]
 
     @pytest.mark.asyncio
-    async def test_get_machine(
-        self, client: AsyncClient, test_admin, admin_token, test_machine
-    ):
+    async def test_get_machine(self, client: AsyncClient, test_admin, admin_token, test_machine):
         """Test getting a machine by ID."""
         response = await client.get(
             f"/api/v1/machines/{test_machine.id}",
@@ -97,9 +95,7 @@ class TestMachineEndpoints:
         assert data["ip"] == "192.168.1.100"
 
     @pytest.mark.asyncio
-    async def test_update_machine(
-        self, client: AsyncClient, test_admin, admin_token, test_machine
-    ):
+    async def test_update_machine(self, client: AsyncClient, test_admin, admin_token, test_machine):
         """Test updating a machine."""
         response = await client.patch(
             f"/api/v1/machines/{test_machine.id}",
@@ -112,9 +108,7 @@ class TestMachineEndpoints:
         assert data["status"] == "maintenance"
 
     @pytest.mark.asyncio
-    async def test_delete_machine(
-        self, client: AsyncClient, test_admin, admin_token, test_machine
-    ):
+    async def test_delete_machine(self, client: AsyncClient, test_admin, admin_token, test_machine):
         """Test deleting a machine."""
         response = await client.delete(
             f"/api/v1/machines/{test_machine.id}",

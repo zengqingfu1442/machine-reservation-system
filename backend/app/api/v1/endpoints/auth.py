@@ -136,10 +136,14 @@ async def feishu_callback(callback_data: FeishuCallback, db: DBSession):
                     username = f"{base_username}_{counter}"
                     counter += 1
 
+                # Use a truncated feishu_id for the stored password input to
+                # avoid bcrypt's 72-byte limit. The feishu_id is only used as a
+                # placeholder password for OAuth-created accounts.
+                truncated_pw = feishu_id[:72]
                 user = User(
                     username=username,
                     email=feishu_user.get("email") or f"{feishu_id}@feishu.local",
-                    password_hash=get_password_hash(feishu_id),  # Random password
+                    password_hash=get_password_hash(truncated_pw),
                     feishu_id=feishu_id,
                     role=UserRole.USER,
                 )

@@ -45,9 +45,7 @@ class SSHService:
 
         return client
 
-    def _execute_command(
-        self, client: paramiko.SSHClient, command: str
-    ) -> tuple[str, str, int]:
+    def _execute_command(self, client: paramiko.SSHClient, command: str) -> tuple[str, str, int]:
         """Execute a command and return stdout, stderr, and exit code."""
         stdin, stdout, stderr = client.exec_command(command, timeout=60)
         exit_code = stdout.channel.recv_exit_status()
@@ -93,7 +91,7 @@ class SSHService:
 
             else:  # Windows
                 # Windows OpenSSH user creation
-                cmd = f'net user {username} /add'
+                cmd = f"net user {username} /add"
                 stdout, stderr, exit_code = self._execute_command(client, cmd)
                 if exit_code != 0 and "already exists" not in stderr.lower():
                     return False, f"Failed to create Windows user: {stderr}"
@@ -225,7 +223,9 @@ class SSHService:
                         commands = json.loads(restricted_commands)
                         cmd_list = ", ".join(commands)
                     except json.JSONDecodeError:
-                        cmd_list = "/usr/bin/apt update, /usr/bin/apt install *, /usr/bin/apt remove *"
+                        cmd_list = (
+                            "/usr/bin/apt update, /usr/bin/apt install *, /usr/bin/apt remove *"
+                        )
                 else:
                     cmd_list = "/usr/bin/apt update, /usr/bin/apt install *, /usr/bin/apt remove *"
 

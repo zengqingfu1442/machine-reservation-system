@@ -5,6 +5,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.api.v1 import api_router
 from app.db import engine, Base
+from app.db.session import AsyncSessionLocal
+from sqlalchemy import select
+from app.models import User, UserRole
+from app.core.security import get_password_hash
 
 
 @asynccontextmanager
@@ -12,6 +16,27 @@ async def lifespan(app: FastAPI):
     # Startup: Create tables
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+
+    # Create admin user on first startup if env vars provided
+    admin_username = settings.ADMIN_USERNAME
+    admin_email = settings.ADMIN_EMAIL
+    admin_password = settings.ADMIN_PASSWORD
+    if admin_username and admin_password:
+        async with AsyncSessionLocal() as session:
+            # Check existing by username or email
+            stmt = select(User).where((User.username == admin_username) | (User.email == admin_email))
+            result = await session.execute(stmt)
+            existing = result.scalar_one_or_none()
+            if not existing:
+                user = User(
+                    username=admin_username,
+                    email=admin_email or f"{admin_username}@local",
+                    password_hash=get_password_hash(admin_password),
+                    role=UserRole.ADMIN,
+                )
+                session.add(user)
+                await session.commit()
+                await session.refresh(user)
     yield
     # Shutdown: Close engine
     await engine.dispose()

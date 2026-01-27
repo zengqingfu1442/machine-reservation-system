@@ -12,6 +12,14 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 
 def get_password_hash(password: str) -> str:
+    # bcrypt has a 72-byte input limit; ensure the input is truncated
+    # to at most 72 bytes when UTF-8 encoded to avoid ValueError in the
+    # underlying bcrypt implementation.
+    b = password.encode("utf-8")
+    if len(b) > 72:
+        # truncate bytes and decode back to string (ignore partial char)
+        truncated = b[:72].decode("utf-8", errors="ignore")
+        return pwd_context.hash(truncated)
     return pwd_context.hash(password)
 
 

@@ -62,9 +62,7 @@ async def create_machine(
     await db.refresh(machine)
 
     # Test connection in background
-    background_tasks.add_task(
-        test_machine_connection, machine.id, machine.ip, machine.ssh_port
-    )
+    background_tasks.add_task(test_machine_connection, machine.id, machine.ip, machine.ssh_port)
 
     return machine
 
@@ -88,9 +86,7 @@ async def list_departments(db: DBSession, admin: AdminUser):
 async def get_machine(machine_id: int, db: DBSession, admin: AdminUser):
     """Get a specific machine (Admin only)."""
     result = await db.execute(
-        select(Machine)
-        .options(selectinload(Machine.assignments))
-        .where(Machine.id == machine_id)
+        select(Machine).options(selectinload(Machine.assignments)).where(Machine.id == machine_id)
     )
     machine = result.scalar_one_or_none()
     if not machine:

@@ -28,9 +28,7 @@ def calculate_fingerprint(key_content: str) -> str:
 @router.get("/", response_model=list[PublicKeyResponse])
 async def list_my_keys(db: DBSession, current_user: CurrentUser):
     """List current user's public keys."""
-    result = await db.execute(
-        select(PublicKey).where(PublicKey.user_id == current_user.id)
-    )
+    result = await db.execute(select(PublicKey).where(PublicKey.user_id == current_user.id))
     return result.scalars().all()
 
 

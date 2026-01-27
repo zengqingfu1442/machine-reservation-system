@@ -13,9 +13,7 @@ TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
 
 # Create test engine
 test_engine = create_async_engine(TEST_DATABASE_URL, echo=False)
-TestSessionLocal = async_sessionmaker(
-    test_engine, class_=AsyncSession, expire_on_commit=False
-)
+TestSessionLocal = async_sessionmaker(test_engine, class_=AsyncSession, expire_on_commit=False)
 
 
 @pytest_asyncio.fixture
@@ -81,7 +79,11 @@ async def test_admin(db_session: AsyncSession) -> User:
 def user_token(test_user: User) -> str:
     """Create a JWT token for test user."""
     return create_access_token(
-        data={"sub": str(test_user.id), "username": test_user.username, "role": test_user.role.value}
+        data={
+            "sub": str(test_user.id),
+            "username": test_user.username,
+            "role": test_user.role.value,
+        }
     )
 
 
@@ -89,7 +91,11 @@ def user_token(test_user: User) -> str:
 def admin_token(test_admin: User) -> str:
     """Create a JWT token for test admin."""
     return create_access_token(
-        data={"sub": str(test_admin.id), "username": test_admin.username, "role": test_admin.role.value}
+        data={
+            "sub": str(test_admin.id),
+            "username": test_admin.username,
+            "role": test_admin.role.value,
+        }
     )
 
 

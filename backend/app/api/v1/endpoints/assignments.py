@@ -150,9 +150,7 @@ async def get_assignment(assignment_id: int, db: DBSession, admin: AdminUser):
     )
     assignment = result.scalar_one_or_none()
     if not assignment:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Assignment not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Assignment not found")
     return assignment
 
 
@@ -172,9 +170,7 @@ async def update_assignment(
     )
     assignment = result.scalar_one_or_none()
     if not assignment:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Assignment not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Assignment not found")
 
     update_data = assignment_data.model_dump(exclude_unset=True)
 
@@ -216,9 +212,7 @@ async def delete_assignment(
     )
     assignment = result.scalar_one_or_none()
     if not assignment:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Assignment not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Assignment not found")
 
     # Revoke remote access in background
     background_tasks.add_task(

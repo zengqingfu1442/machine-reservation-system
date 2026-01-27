@@ -12,6 +12,14 @@ class UserBase(BaseModel):
 class UserCreate(UserBase):
     password: str = Field(..., min_length=6)
 
+    @field_validator("password")
+    @classmethod
+    def validate_password_byte_length(cls, v: str) -> str:
+        # bcrypt has a 72-byte input limit; enforce on UTF-8 encoded length
+        if len(v.encode("utf-8")) > 72:
+            raise ValueError("Password is too long; must be at most 72 bytes when UTF-8 encoded")
+        return v
+
 
 class UserLogin(BaseModel):
     username: str

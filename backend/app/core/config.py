@@ -26,6 +26,11 @@ class Settings(BaseSettings):
     FEISHU_APP_SECRET: str = ""
     FEISHU_REDIRECT_URI: str = "http://localhost:3000/auth/feishu/callback"
 
+    # Initial admin creation via environment variables
+    ADMIN_USERNAME: str | None = None
+    ADMIN_EMAIL: str | None = None
+    ADMIN_PASSWORD: str | None = None
+
     # Redis (optional, for session management)
     REDIS_URL: str = "redis://localhost:6379/0"
 
