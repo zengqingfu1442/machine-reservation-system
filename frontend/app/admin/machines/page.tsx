@@ -9,6 +9,7 @@ export default function AdminMachinesPage() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
+  const [editingMachine, setEditingMachine] = useState<Machine | null>(null);
   const [showImportModal, setShowImportModal] = useState(false);
 
   useEffect(() => {
@@ -120,7 +121,7 @@ export default function AdminMachinesPage() {
                   )}
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2">
                 <span
                   className={`px-2 py-1 rounded text-xs font-medium ${
                     machine.status === 'active'
@@ -132,6 +133,15 @@ export default function AdminMachinesPage() {
                 >
                   {machine.status.toUpperCase()}
                 </span>
+                <button
+                  onClick={() => {
+                    setEditingMachine(machine);
+                    setShowAddModal(true);
+                  }}
+                  className="p-2 text-gray-700 hover:bg-gray-50 rounded-lg"
+                >
+                  <Edit className="w-4 h-4" />
+                </button>
                 <button
                   onClick={() => handleDelete(machine.id)}
                   className="p-2 text-red-600 hover:bg-red-50 rounded-lg"
@@ -146,10 +156,20 @@ export default function AdminMachinesPage() {
 
       {showAddModal && (
         <AddMachineModal
-          onClose={() => setShowAddModal(false)}
-          onAdded={(machine) => {
-            setMachines([...machines, machine]);
+          initial={editingMachine}
+          onClose={() => {
             setShowAddModal(false);
+            setEditingMachine(null);
+          }}
+          onSaved={(machine) => {
+            if (editingMachine) {
+              // update
+              setMachines(machines.map((m) => (m.id === machine.id ? machine : m)));
+            } else {
+              setMachines([...machines, machine]);
+            }
+            setShowAddModal(false);
+            setEditingMachine(null);
           }}
         />
       )}
@@ -168,20 +188,26 @@ export default function AdminMachinesPage() {
 }
 
 function AddMachineModal({
+  initial,
   onClose,
-  onAdded,
+  onSaved,
 }: {
+  initial?: Machine | null;
   onClose: () => void;
-  onAdded: (machine: Machine) => void;
+  onSaved: (machine: Machine) => void;
 }) {
-  const [formData, setFormData] = useState({
-    ip: '',
-    hostname: '',
-    department: '',
-    os_type: 'linux' as 'linux' | 'windows',
-    ssh_port: 22,
-    description: '',
-  });
+  const [formData, setFormData] = useState(() => ({
+    ip: initial?.ip || '',
+    hostname: initial?.hostname || '',
+    department: initial?.department || '',
+    os_type: (initial?.os_type as 'linux' | 'windows') || 'linux',
+    ssh_port: initial?.ssh_port || 22,
+    description: initial?.description || '',
+    admin_username: initial?.admin_username || '',
+    admin_auth_method: initial?.admin_username ? 'password' : 'password',
+    admin_password: '',
+    admin_private_key: '',
+  }));
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -191,8 +217,18 @@ function AddMachineModal({
     setLoading(true);
 
     try {
-      const machine = await api.createMachine(formData);
-      onAdded(machine);
+      let payload: any = { ...formData };
+      // Clean up empty fields
+      if (!payload.admin_password) delete payload.admin_password;
+      if (!payload.admin_private_key) delete payload.admin_private_key;
+
+      let machine;
+      if (initial) {
+        machine = await api.updateMachine((initial as Machine).id, payload);
+      } else {
+        machine = await api.createMachine(payload);
+      }
+      onSaved(machine);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to add machine');
     } finally {
@@ -274,6 +310,62 @@ function AddMachineModal({
               max="65535"
             />
           </div>
+
+          <div>
+            <label className="label">Admin Username (for machine)</label>
+            <input
+              type="text"
+              value={formData.admin_username}
+              onChange={(e) => setFormData({ ...formData, admin_username: e.target.value })}
+              className="input"
+              placeholder="e.g. root or administrator"
+            />
+          </div>
+
+          <div>
+            <label className="label">Auth Method</label>
+            <div className="flex items-center gap-4">
+              <label className="inline-flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="auth_method"
+                  checked={formData.admin_auth_method === 'password'}
+                  onChange={() => setFormData({ ...formData, admin_auth_method: 'password' })}
+                />
+                Password
+              </label>
+              <label className="inline-flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="auth_method"
+                  checked={formData.admin_auth_method === 'private_key'}
+                  onChange={() => setFormData({ ...formData, admin_auth_method: 'private_key' })}
+                />
+                Private Key
+              </label>
+            </div>
+          </div>
+
+          {formData.admin_auth_method === 'password' ? (
+            <div>
+              <label className="label">Admin Password</label>
+              <input
+                type="password"
+                value={formData.admin_password}
+                onChange={(e) => setFormData({ ...formData, admin_password: e.target.value })}
+                className="input"
+              />
+            </div>
+          ) : (
+            <div>
+              <label className="label">Admin Private Key</label>
+              <textarea
+                value={formData.admin_private_key}
+                onChange={(e) => setFormData({ ...formData, admin_private_key: e.target.value })}
+                className="input min-h-[120px]"
+              />
+            </div>
+          )}
 
           <div>
             <label className="label">Description</label>

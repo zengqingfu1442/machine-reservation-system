@@ -1,0 +1,59 @@
+{
+  "nav": {
+    "dashboard": "仪表盘",
+    "admin": "管理面板",
+    "login": "登录",
+    "register": "注册",
+    "keys": "SSH 密钥",
+    "machines": "我的主机",
+    "manage_machines": "管理主机",
+    "manage_users": "管理用户",
+    "assignments": "分配"
+  },
+  "auth": {
+    "login": "登录",
+    "register": "注册",
+    "logout": "退出登录"
+  },
+  "home": {
+    "welcome": "欢迎使用 Sentinel SSH 门户",
+    "hero": {
+      "title_pre": "安全的主机访问",
+      "title_highlight": "更简单",
+      "subtitle": "面向 DevOps 团队的集中式 SSH 密钥管理与主机预约系统。管理访问、审计连接并保护你的基础设施。",
+      "start": "立即开始",
+      "learn_more": "了解更多"
+    },
+    "features": {
+      "f1_title": "SSH 密钥管理",
+      "f1_desc": "上传并管理 SSH 公钥。自动将密钥部署到已授权主机。",
+      "f2_title": "主机预约",
+      "f2_desc": "请求跨部门的主机访问。审批通过后即可获得即时 SSH 访问权限。",
+      "f3_title": "基于角色的访问",
+      "f3_desc": "细粒度 sudo 权限。控制用户在每台主机上的操作权限。"
+    },
+    "stats": {
+      "machines": "托管主机",
+      "users": "活跃用户",
+      "uptime": "可用率",
+      "support": "支持"
+    },
+    "how": {
+      "title": "工作流程",
+      "step1_title": "上传你的密钥",
+      "step1_desc": "将 SSH 公钥添加到你的个人资料，我们会处理其余操作。",
+      "step2_title": "请求访问",
+      "step2_desc": "浏览可用主机并请求访问，管理员会收到通知。",
+      "step3_title": "安全连接",
+      "step3_desc": "审批通过后密钥会被部署，使用单条命令即可 SSH 进入。"
+    },
+    "cta": {
+      "title": "准备好保护你的基础设施了吗？",
+      "desc": "加入成千上万信任 Sentinel SSH 门户的 DevOps 团队，提升访问管理水平。",
+      "button": "立即开始"
+    },
+    "footer": {
+      "copyright": "DevOps 团队。版权所有。"
+    }
+  }
+}

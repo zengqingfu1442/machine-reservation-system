@@ -1,6 +1,7 @@
 'use client';
 
 import { useAuth } from '@/lib/auth-context';
+import { useI18n } from '@/lib/i18n';
 import { useRouter, usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 import Link from 'next/link';
@@ -46,18 +47,19 @@ export default function DashboardLayout({
   }
 
   const isAdmin = user.role === 'admin';
+  const { t } = useI18n();
 
   const navItems = [
-    { href: '/dashboard', icon: Home, label: 'Overview' },
-    { href: '/dashboard/keys', icon: Key, label: 'SSH Keys' },
-    { href: '/dashboard/machines', icon: Server, label: 'My Machines' },
+    { href: '/dashboard', icon: Home, label: t('nav.dashboard', 'Overview') },
+    { href: '/dashboard/keys', icon: Key, label: t('nav.keys', 'SSH Keys') },
+    { href: '/dashboard/machines', icon: Server, label: t('nav.machines', 'My Machines') },
   ];
 
   const adminNavItems = [
-    { href: '/admin', icon: Settings, label: 'Admin Panel' },
-    { href: '/admin/machines', icon: Server, label: 'Manage Machines' },
-    { href: '/admin/users', icon: Users, label: 'Manage Users' },
-    { href: '/admin/assignments', icon: Key, label: 'Assignments' },
+    { href: '/admin', icon: Settings, label: t('nav.admin', 'Admin Panel') },
+    { href: '/admin/machines', icon: Server, label: t('nav.manage_machines', 'Manage Machines') },
+    { href: '/admin/users', icon: Users, label: t('nav.manage_users', 'Manage Users') },
+    { href: '/admin/assignments', icon: Key, label: t('nav.assignments', 'Assignments') },
   ];
 
   const handleLogout = () => {
@@ -141,7 +143,7 @@ export default function DashboardLayout({
               className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
             >
               <LogOut className="w-4 h-4" />
-              Sign Out
+              {t('auth.logout', 'Sign Out')}
             </button>
           </div>
         </div>

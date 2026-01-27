@@ -3,14 +3,20 @@ Task: Create a complete, production-ready "Machine Reservation & SSH Access Mana
 
 Project Name: sentinel-ssh-portal
 Tech Stack:
-- Frontend: Next.js (App Router), React, Tailwind CSS, Lucide React (icons).
-- Backend: Python FastAPI, Poetry for dependency management, Paramiko/Fabric (for SSH), SQLAlchemy (async).
+- Frontend: Next.js (App Router), React, Tailwind CSS, Lucide React (icons). All pages support English and Chinese language toggle button.
+- Backend: Python3.12, Python FastAPI, Poetry for dependency management, Paramiko/Fabric (for SSH), SQLAlchemy (async).
 - Database: PostgreSQL.
 - Deployment: Docker, docker-compose.
 
 Core Functional Requirements:
 1. Authentication: 
    - Landing page with a modern UI.
+   - Create Admin user with the following config in backend/.env file. 
+     ```# Administrator
+     ADMIN_USERNAME=admin
+     ADMIN_EMAIL=admin@example.com
+     ADMIN_PASSWORD
+     ```
    - User Registration/Login.
    - Feishu (Lark) OAuth2 Integration (implement the flow/routes).
    - Role-Based Access Control (RBAC): Admin and Regular User.
@@ -20,14 +26,14 @@ Core Functional Requirements:
    - List of bound machines: Display IP, OS type, Department, and SSH connection strings.
 
 3. Admin Dashboard:
-   - Full Machine CRUD: IP, Subnet Mask, Department (Finance, IT, R&D, Test, Sales, etc.), OS (Linux/Windows Server).
+   - Full Machine CRUD: IP(required), Administrator username(required) and password or ssh private key(password or ssh private key is required), Subnet Mask(optional), Department (Finance, IT, R&D, Test, Sales, etc.)(optional), OS (Linux/Windows Server, required).
    - Bulk Import: Support Excel (.xlsx) file upload to batch add machines.
    - Machine Assignment: Assign machines to specific users with Sudo permission settings.
    - Sudo Control: Option for "Full Sudo" or "Restricted Sudo" (e.g., only 'apt update/install/remove'). 
    - Note: Sudo restriction should not allow modifying sshd_config.
 
 4. Backend Remote Execution Logic:
-   - Use a global "Master Admin" credential (configured via env) to connect to target machines.
+   - By default, use the machine's Administrator username and password or ssh private key (configured in machine information) to connect to target machines.
    - On Binding: Create a local OS user (matching the web username), inject the user's public key into `~/.ssh/authorized_keys`, and configure `/etc/sudoers.d/` for permissions.
    - On Unbinding: Remove the user's SSH key, and terminate all active SSH sessions for that specific user (`pkill -u username`).
    - Support both Linux and Windows Server (Assuming OpenSSH is installed on Windows).

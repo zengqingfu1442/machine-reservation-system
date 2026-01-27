@@ -1,8 +1,9 @@
-'use client';
+"use client";
 
 import { useAuth } from '@/lib/auth-context';
-import { useRouter, usePathname } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import DashboardLayout from '../dashboard/layout';
 
 export default function AdminLayout({
   children,
@@ -30,5 +31,5 @@ export default function AdminLayout({
     );
   }
 
-  return <>{children}</>;
+  return <DashboardLayout>{children}</DashboardLayout>;
 }

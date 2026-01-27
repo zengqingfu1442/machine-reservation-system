@@ -1,0 +1,59 @@
+{
+  "nav": {
+    "dashboard": "Dashboard",
+    "admin": "Admin Panel",
+    "login": "Login",
+    "register": "Register",
+    "keys": "SSH Keys",
+    "machines": "My Machines",
+    "manage_machines": "Manage Machines",
+    "manage_users": "Manage Users",
+    "assignments": "Assignments"
+  },
+  "auth": {
+    "login": "Login",
+    "register": "Register",
+    "logout": "Logout"
+  },
+  "home": {
+    "welcome": "Welcome to Sentinel SSH Portal",
+    "hero": {
+      "title_pre": "Secure Machine Access",
+      "title_highlight": "Made Simple",
+      "subtitle": "Centralized SSH key management and machine reservation system for DevOps teams. Manage access, audit connections, and secure your infrastructure.",
+      "start": "Start Free",
+      "learn_more": "Learn More"
+    },
+    "features": {
+      "f1_title": "SSH Key Management",
+      "f1_desc": "Upload and manage your SSH public keys. Automatically deploy keys to authorized machines.",
+      "f2_title": "Machine Reservation",
+      "f2_desc": "Request access to machines across departments. Get instant SSH access upon approval.",
+      "f3_title": "Role-Based Access",
+      "f3_desc": "Fine-grained sudo permissions. Control what users can do on each machine."
+    },
+    "stats": {
+      "machines": "Machines Managed",
+      "users": "Active Users",
+      "uptime": "Uptime",
+      "support": "Support"
+    },
+    "how": {
+      "title": "How It Works",
+      "step1_title": "Upload Your Key",
+      "step1_desc": "Add your SSH public key to your profile. We'll handle the rest.",
+      "step2_title": "Request Access",
+      "step2_desc": "Browse available machines and request access. Admins will be notified.",
+      "step3_title": "Connect Securely",
+      "step3_desc": "Once approved, your key is deployed. SSH in with a single command."
+    },
+    "cta": {
+      "title": "Ready to secure your infrastructure?",
+      "desc": "Join thousands of DevOps teams who trust Sentinel SSH Portal for their access management needs.",
+      "button": "Get Started Now"
+    },
+    "footer": {
+      "copyright": "DevOps Team. All rights reserved."
+    }
+  }
+}
