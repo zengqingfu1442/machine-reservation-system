@@ -217,7 +217,25 @@ function AddMachineModal({
     setLoading(true);
 
     try {
+      // Validation: if admin_username provided, require one auth method value
+      if (formData.admin_username) {
+        if (formData.admin_auth_method === 'password' && !formData.admin_password) {
+          throw new Error('Please provide the admin password');
+        }
+        if (formData.admin_auth_method === 'private_key' && !formData.admin_private_key) {
+          throw new Error('Please provide the admin private key');
+        }
+      }
+
       let payload: any = { ...formData };
+      // Only send the chosen auth value
+      if (payload.admin_auth_method === 'password') {
+        delete payload.admin_private_key;
+      } else if (payload.admin_auth_method === 'private_key') {
+        delete payload.admin_password;
+      }
+      delete payload.admin_auth_method;
+
       // Clean up empty fields
       if (!payload.admin_password) delete payload.admin_password;
       if (!payload.admin_private_key) delete payload.admin_private_key;

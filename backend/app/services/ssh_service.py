@@ -7,43 +7,43 @@ from app.models import SudoLevel
 
 
 class SSHService:
-    """Service for executing remote SSH commands on target machines."""
+    """Service for executing remote SSH commands on target machines.
+
+    Supports per-machine admin credentials (username + password or private key string).
+    """
 
     def __init__(self):
         self.master_user = settings.MASTER_SSH_USER
         self.master_key_path = settings.MASTER_SSH_KEY_PATH
         self.master_password = settings.MASTER_SSH_PASSWORD
 
-    def _get_ssh_client(self, host: str, port: int = 22) -> paramiko.SSHClient:
-        """Create and return an SSH client connected to the target host."""
+    def _get_ssh_client(self, host: str, port: int = 22):
+        """Return an SSHClient and a helper connect function.
+
+        The returned helper is `_connect(client, username, password, private_key_str)` which
+        will attempt to authenticate the provided client using the given credentials.
+        """
+        def _connect(client: paramiko.SSHClient, username: str, password: str | None, private_key_str: str | None):
+            try:
+                if private_key_str:
+                    pkey_file = io.StringIO(private_key_str)
+                    try:
+                        pkey = paramiko.RSAKey.from_private_key(pkey_file)
+                    except Exception:
+                        pkey_file.seek(0)
+                        pkey = paramiko.Ed25519Key.from_private_key(pkey_file)
+                    client.connect(hostname=host, port=port, username=username, pkey=pkey, timeout=30)
+                elif password:
+                    client.connect(hostname=host, port=port, username=username, password=password, timeout=30)
+                else:
+                    return False
+                return True
+            except Exception as e:
+                raise ConnectionError(f"Failed to connect to {host}:{port}: {str(e)}")
+
         client = paramiko.SSHClient()
         client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-
-        # Try key-based auth first, then password
-        try:
-            if self.master_key_path:
-                private_key = paramiko.RSAKey.from_private_key_file(self.master_key_path)
-                client.connect(
-                    hostname=host,
-                    port=port,
-                    username=self.master_user,
-                    pkey=private_key,
-                    timeout=30,
-                )
-            elif self.master_password:
-                client.connect(
-                    hostname=host,
-                    port=port,
-                    username=self.master_user,
-                    password=self.master_password,
-                    timeout=30,
-                )
-            else:
-                raise ValueError("No SSH credentials configured")
-        except Exception as e:
-            raise ConnectionError(f"Failed to connect to {host}:{port}: {str(e)}")
-
-        return client
+        return client, _connect
 
     def _execute_command(self, client: paramiko.SSHClient, command: str) -> tuple[str, str, int]:
         """Execute a command and return stdout, stderr, and exit code."""
@@ -51,17 +51,47 @@ class SSHService:
         exit_code = stdout.channel.recv_exit_status()
         return stdout.read().decode(), stderr.read().decode(), exit_code
 
+    def _connect_with_fallback(self, client: paramiko.SSHClient, connect_fn, admin_username, admin_password, admin_private_key):
+        # Try per-machine creds first
+        if admin_username and (admin_private_key or admin_password):
+            connect_fn(client, admin_username, admin_password, admin_private_key)
+            return
+
+        # Fallback to master credentials
+        if self.master_key_path:
+            private_key = paramiko.RSAKey.from_private_key_file(self.master_key_path)
+            client.connect(hostname=client._transport.getpeername()[0], port=client._transport.getpeername()[1], username=self.master_user, pkey=private_key, timeout=30)
+        elif self.master_password:
+            client.connect(hostname=client._transport.getpeername()[0], port=client._transport.getpeername()[1], username=self.master_user, password=self.master_password, timeout=30)
+        else:
+            raise ValueError("No SSH credentials configured")
+
     def create_user(
         self,
         host: str,
         port: int,
         username: str,
         os_type: Literal["linux", "windows"],
+        admin_username: str | None = None,
+        admin_password: str | None = None,
+        admin_private_key: str | None = None,
     ) -> tuple[bool, str]:
-        """Create a local OS user on the target machine."""
+        """Create a local OS user on the target machine using admin creds."""
         client = None
         try:
-            client = self._get_ssh_client(host, port)
+            client, connect_fn = self._get_ssh_client(host, port)
+            # connect using provided creds or master creds
+            if admin_username and (admin_private_key or admin_password):
+                connect_fn(client, admin_username, admin_password, admin_private_key)
+            else:
+                # try master creds
+                if self.master_key_path:
+                    private_key = paramiko.RSAKey.from_private_key_file(self.master_key_path)
+                    client.connect(hostname=host, port=port, username=self.master_user, pkey=private_key, timeout=30)
+                elif self.master_password:
+                    client.connect(hostname=host, port=port, username=self.master_user, password=self.master_password, timeout=30)
+                else:
+                    raise ValueError("No SSH credentials configured")
 
             if os_type == "linux":
                 # Check if user exists
@@ -111,11 +141,24 @@ class SSHService:
         username: str,
         public_key: str,
         os_type: Literal["linux", "windows"],
+        admin_username: str | None = None,
+        admin_password: str | None = None,
+        admin_private_key: str | None = None,
     ) -> tuple[bool, str]:
         """Add a public key to the user's authorized_keys file."""
         client = None
         try:
-            client = self._get_ssh_client(host, port)
+            client, connect_fn = self._get_ssh_client(host, port)
+            if admin_username and (admin_private_key or admin_password):
+                connect_fn(client, admin_username, admin_password, admin_private_key)
+            else:
+                if self.master_key_path:
+                    private_key = paramiko.RSAKey.from_private_key_file(self.master_key_path)
+                    client.connect(hostname=host, port=port, username=self.master_user, pkey=private_key, timeout=30)
+                elif self.master_password:
+                    client.connect(hostname=host, port=port, username=self.master_user, password=self.master_password, timeout=30)
+                else:
+                    raise ValueError("No SSH credentials configured")
 
             if os_type == "linux":
                 auth_keys_file = f"/home/{username}/.ssh/authorized_keys"
@@ -156,11 +199,24 @@ class SSHService:
         username: str,
         public_key: str,
         os_type: Literal["linux", "windows"],
+        admin_username: str | None = None,
+        admin_password: str | None = None,
+        admin_private_key: str | None = None,
     ) -> tuple[bool, str]:
         """Remove a public key from the user's authorized_keys file."""
         client = None
         try:
-            client = self._get_ssh_client(host, port)
+            client, connect_fn = self._get_ssh_client(host, port)
+            if admin_username and (admin_private_key or admin_password):
+                connect_fn(client, admin_username, admin_password, admin_private_key)
+            else:
+                if self.master_key_path:
+                    private_key = paramiko.RSAKey.from_private_key_file(self.master_key_path)
+                    client.connect(hostname=host, port=port, username=self.master_user, pkey=private_key, timeout=30)
+                elif self.master_password:
+                    client.connect(hostname=host, port=port, username=self.master_user, password=self.master_password, timeout=30)
+                else:
+                    raise ValueError("No SSH credentials configured")
 
             if os_type == "linux":
                 auth_keys_file = f"/home/{username}/.ssh/authorized_keys"
@@ -190,11 +246,24 @@ class SSHService:
         username: str,
         sudo_level: SudoLevel,
         restricted_commands: str | None = None,
+        admin_username: str | None = None,
+        admin_password: str | None = None,
+        admin_private_key: str | None = None,
     ) -> tuple[bool, str]:
         """Configure sudo permissions for a user."""
         client = None
         try:
-            client = self._get_ssh_client(host, port)
+            client, connect_fn = self._get_ssh_client(host, port)
+            if admin_username and (admin_private_key or admin_password):
+                connect_fn(client, admin_username, admin_password, admin_private_key)
+            else:
+                if self.master_key_path:
+                    private_key = paramiko.RSAKey.from_private_key_file(self.master_key_path)
+                    client.connect(hostname=host, port=port, username=self.master_user, pkey=private_key, timeout=30)
+                elif self.master_password:
+                    client.connect(hostname=host, port=port, username=self.master_user, password=self.master_password, timeout=30)
+                else:
+                    raise ValueError("No SSH credentials configured")
 
             sudoers_file = f"/etc/sudoers.d/{username}"
 
@@ -262,11 +331,24 @@ class SSHService:
         port: int,
         username: str,
         os_type: Literal["linux", "windows"],
+        admin_username: str | None = None,
+        admin_password: str | None = None,
+        admin_private_key: str | None = None,
     ) -> tuple[bool, str]:
         """Remove user's SSH access and kill active sessions."""
         client = None
         try:
-            client = self._get_ssh_client(host, port)
+            client, connect_fn = self._get_ssh_client(host, port)
+            if admin_username and (admin_private_key or admin_password):
+                connect_fn(client, admin_username, admin_password, admin_private_key)
+            else:
+                if self.master_key_path:
+                    private_key = paramiko.RSAKey.from_private_key_file(self.master_key_path)
+                    client.connect(hostname=host, port=port, username=self.master_user, pkey=private_key, timeout=30)
+                elif self.master_password:
+                    client.connect(hostname=host, port=port, username=self.master_user, password=self.master_password, timeout=30)
+                else:
+                    raise ValueError("No SSH credentials configured")
 
             if os_type == "linux":
                 # Remove authorized_keys
@@ -293,11 +375,22 @@ class SSHService:
             if client:
                 client.close()
 
-    def test_connection(self, host: str, port: int = 22) -> tuple[bool, str]:
-        """Test SSH connection to a host."""
+    def test_connection(self, host: str, port: int = 22, admin_username: str | None = None, admin_password: str | None = None, admin_private_key: str | None = None) -> tuple[bool, str]:
+        """Test SSH connection to a host using provided admin creds or master creds."""
         client = None
         try:
-            client = self._get_ssh_client(host, port)
+            client, connect_fn = self._get_ssh_client(host, port)
+            if admin_username and (admin_private_key or admin_password):
+                connect_fn(client, admin_username, admin_password, admin_private_key)
+            else:
+                if self.master_key_path:
+                    private_key = paramiko.RSAKey.from_private_key_file(self.master_key_path)
+                    client.connect(hostname=host, port=port, username=self.master_user, pkey=private_key, timeout=30)
+                elif self.master_password:
+                    client.connect(hostname=host, port=port, username=self.master_user, password=self.master_password, timeout=30)
+                else:
+                    raise ValueError("No SSH credentials configured")
+
             stdout, _, exit_code = self._execute_command(client, "hostname")
             if exit_code == 0:
                 return True, f"Connected successfully to {stdout.strip()}"

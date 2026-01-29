@@ -79,6 +79,9 @@ class Machine(Base):
     )
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     ssh_port: Mapped[int] = mapped_column(default=22)
+    admin_username: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    admin_password: Mapped[str | None] = mapped_column(Text, nullable=True)
+    admin_private_key: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, default=datetime.utcnow, onupdate=datetime.utcnow

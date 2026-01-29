@@ -98,10 +98,17 @@ class MachineBase(BaseModel):
     os_type: OSType = OSType.LINUX
     ssh_port: int = Field(default=22, ge=1, le=65535)
     description: str | None = None
+    admin_username: str | None = None
+    admin_password: str | None = None
+    admin_private_key: str | None = None
 
 
 class MachineCreate(MachineBase):
-    pass
+    @field_validator('admin_password', 'admin_private_key')
+    @classmethod
+    def validate_admin_creds(cls, v, info):
+        # Validation will be handled at model level; allow nullable here
+        return v
 
 
 class MachineUpdate(BaseModel):
@@ -112,6 +119,9 @@ class MachineUpdate(BaseModel):
     status: MachineStatus | None = None
     ssh_port: int | None = Field(None, ge=1, le=65535)
     description: str | None = None
+    admin_username: str | None = None
+    admin_password: str | None = None
+    admin_private_key: str | None = None
 
 
 class MachineResponse(MachineBase):
@@ -119,6 +129,7 @@ class MachineResponse(MachineBase):
     status: MachineStatus
     created_at: datetime
     updated_at: datetime
+    admin_username: str | None = None
 
     class Config:
         from_attributes = True

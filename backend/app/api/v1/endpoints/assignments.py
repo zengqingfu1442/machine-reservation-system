@@ -102,6 +102,9 @@ async def create_assignment(
         [pk.key_content for pk in public_keys],
         assignment.sudo_level,
         assignment.restricted_commands,
+        machine.admin_username,
+        machine.admin_password,
+        machine.admin_private_key,
     )
 
     return assignment
@@ -115,24 +118,31 @@ async def setup_remote_access(
     public_keys: list[str],
     sudo_level,
     restricted_commands: str | None,
+    admin_username: str | None = None,
+    admin_password: str | None = None,
+    admin_private_key: str | None = None,
 ):
     """Background task to set up remote SSH access."""
     # Create user
-    success, message = ssh_service.create_user(ip, port, username, os_type)
+    success, message = ssh_service.create_user(
+        ip, port, username, os_type, admin_username, admin_password, admin_private_key
+    )
     if not success:
         print(f"Failed to create user {username} on {ip}: {message}")
         return
 
     # Add public keys
     for key in public_keys:
-        success, message = ssh_service.add_public_key(ip, port, username, key, os_type)
+        success, message = ssh_service.add_public_key(
+            ip, port, username, key, os_type, admin_username, admin_password, admin_private_key
+        )
         if not success:
             print(f"Failed to add public key for {username} on {ip}: {message}")
 
     # Configure sudo
     if os_type == "linux":
         success, message = ssh_service.configure_sudo(
-            ip, port, username, sudo_level, restricted_commands
+            ip, port, username, sudo_level, restricted_commands, admin_username, admin_password, admin_private_key
         )
         if not success:
             print(f"Failed to configure sudo for {username} on {ip}: {message}")
@@ -221,6 +231,9 @@ async def delete_assignment(
         assignment.machine.ssh_port,
         assignment.user.username,
         assignment.machine.os_type.value,
+        assignment.machine.admin_username,
+        assignment.machine.admin_password,
+        assignment.machine.admin_private_key,
     )
 
     await db.delete(assignment)

@@ -61,15 +61,30 @@ async def create_machine(
     await db.commit()
     await db.refresh(machine)
 
-    # Test connection in background
-    background_tasks.add_task(test_machine_connection, machine.id, machine.ip, machine.ssh_port)
+    # Test connection in background (use machine admin credentials if provided)
+    background_tasks.add_task(
+        test_machine_connection,
+        machine.id,
+        machine.ip,
+        machine.ssh_port,
+        machine.admin_username,
+        machine.admin_password,
+        machine.admin_private_key,
+    )
 
     return machine
 
 
-async def test_machine_connection(machine_id: int, ip: str, port: int):
-    """Background task to test machine connection."""
-    success, message = ssh_service.test_connection(ip, port)
+async def test_machine_connection(
+    machine_id: int,
+    ip: str,
+    port: int,
+    admin_username: str | None = None,
+    admin_password: str | None = None,
+    admin_private_key: str | None = None,
+):
+    """Background task to test machine connection using provided admin creds."""
+    success, message = ssh_service.test_connection(ip, port, admin_username, admin_password, admin_private_key)
     # Log result (in production, update machine status)
     print(f"Machine {machine_id} ({ip}:{port}) connection test: {success} - {message}")
 
@@ -136,7 +151,13 @@ async def test_connection(machine_id: int, db: DBSession, admin: AdminUser):
     if not machine:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Machine not found")
 
-    success, message = ssh_service.test_connection(machine.ip, machine.ssh_port)
+    success, message = ssh_service.test_connection(
+        machine.ip,
+        machine.ssh_port,
+        machine.admin_username,
+        machine.admin_password,
+        machine.admin_private_key,
+    )
 
     return {"success": success, "message": message}
 
